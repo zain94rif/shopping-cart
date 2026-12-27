@@ -1,6 +1,5 @@
-import React, { createContext, useState, useCallback, useMemo, useEffect } from 'react';
-
-export const CartContext = createContext();
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { CartContext } from './contexts';
 
 const loadFromStorage = (key, defaultValue) => {
   try {
@@ -34,37 +33,59 @@ export const CartProvider = ({ children }) => {
   }, []);
 
   // Cart Operations
-  const addToCart = useCallback((product) => {
+  const addToCart = useCallback((product, quantityToAdd = 1) => {
+    if (product.stock <= 0) {
+      addToast(`Stok ${product.name} sedang habis`, 'error');
+      return false;
+    }
+
+    const existingItem = cart.find((item) => item.product.id === product.id);
+    const currentQty = existingItem ? existingItem.quantity : 0;
+    if (currentQty + quantityToAdd > product.stock) {
+      addToast(`Maksimal stok tersedia untuk ${product.name} adalah ${product.stock}`, 'error');
+      return false;
+    }
+
     setCart((prevCart) => {
-      const existingItem = prevCart.find((item) => item.product.id === product.id);
-      if (existingItem) {
+      const found = prevCart.find((item) => item.product.id === product.id);
+      if (found) {
         return prevCart.map((item) =>
           item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, product, quantity: Math.min(product.stock, item.quantity + quantityToAdd) }
             : item
         );
       }
-      return [...prevCart, { product, quantity: 1 }];
+      return [...prevCart, { product, quantity: quantityToAdd }];
     });
     addToast(`${product.name} ditambahkan ke keranjang`);
-  }, [addToast]);
+    return true;
+  }, [cart, addToast]);
 
   const removeFromCart = useCallback((productId) => {
     setCart((prevCart) => prevCart.filter((item) => item.product.id !== productId));
   }, []);
 
-  const updateQuantity = useCallback((productId, change) => {
+  const updateQuantity = useCallback((productId, change, maxStock) => {
+    const item = cart.find((i) => i.product.id === productId);
+    if (!item) return;
+
+    const limit = maxStock ?? item.product.stock ?? Infinity;
+    const newQty = item.quantity + change;
+    if (newQty > limit) {
+      addToast(`Maksimal stok tersedia adalah ${limit}`, 'error');
+      return;
+    }
+
     setCart((prevCart) =>
-      prevCart.map((item) => {
-        if (item.product.id === productId) {
-          const newQty = item.quantity + change;
+      prevCart.map((i) => {
+        if (i.product.id === productId) {
           // Kuantitas minimal adalah 1
-          return { ...item, quantity: newQty < 1 ? 1 : newQty };
+          return { ...i, quantity: newQty < 1 ? 1 : newQty };
         }
-        return item;
+        return i;
       })
     );
-  }, []);
+  }, [cart, addToast]);
 
   const clearCart = useCallback(() => {
     setCart([]);

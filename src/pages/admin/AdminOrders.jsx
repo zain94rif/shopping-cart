@@ -138,6 +138,13 @@ export const AdminOrders = () => {
                     {selectedOrder.status}
                   </span>
                 </div>
+                {selectedOrder.recipientName && (
+                  <div>
+                    <span className="meta-label">Penerima:</span>{' '}
+                    {selectedOrder.recipientName}
+                    {selectedOrder.phone ? ` (${selectedOrder.phone})` : ''}
+                  </div>
+                )}
                 <div>
                   <span className="meta-label">Alamat Pengiriman:</span>{' '}
                   <p className="address-text">{selectedOrder.shippingAddress || 'Alamat standar'}</p>

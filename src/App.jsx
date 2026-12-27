@@ -4,6 +4,7 @@ import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { WalletProvider } from './context/WalletContext';
 import { OrderProvider } from './context/OrderContext';
+import { ProductProvider } from './context/ProductContext';
 
 // Customer Layout & Pages
 import { CustomerLayout } from './components/layout/CustomerLayout';
@@ -26,9 +27,10 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <WalletProvider>
-          <OrderProvider>
-            <CartProvider>
+        <ProductProvider>
+          <WalletProvider>
+            <OrderProvider>
+              <CartProvider>
               <Routes>
                 {/* Customer Storefront Routes */}
                 <Route path="/" element={<CustomerLayout />}>
@@ -55,6 +57,7 @@ export default function App() {
             </CartProvider>
           </OrderProvider>
         </WalletProvider>
+        </ProductProvider>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -1,6 +1,5 @@
-import React, { createContext, useState, useCallback, useMemo, useEffect } from 'react';
-
-export const WalletContext = createContext();
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { WalletContext } from './contexts';
 
 const loadFromStorage = (key, defaultValue) => {
   try {
@@ -62,12 +61,21 @@ export const WalletProvider = ({ children }) => {
     return { success: true, message: 'Pembayaran berhasil', newBalance };
   }, [balance, addTransaction]);
 
+  const refund = useCallback((amount, description = 'Pengembalian dana pesanan') => {
+    if (amount <= 0) return { success: false, message: 'Jumlah tidak valid' };
+    const newBalance = balance + amount;
+    setBalance(newBalance);
+    addTransaction('topup', amount, description, newBalance);
+    return { success: true, message: `Dana Rp ${amount.toLocaleString()} dikembalikan ke wallet`, newBalance };
+  }, [balance, addTransaction]);
+
   const value = useMemo(() => ({
     balance,
     transactions,
     topUp,
     deduct,
-  }), [balance, transactions, topUp, deduct]);
+    refund,
+  }), [balance, transactions, topUp, deduct, refund]);
 
   return (
     <WalletContext.Provider value={value}>

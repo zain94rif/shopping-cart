@@ -1,25 +1,41 @@
-import React, { useState, useTransition } from 'react';
+import React, { useState, useTransition, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { products, categories, getCategoryMeta } from '../../data/products';
+import { categories, getCategoryMeta } from '../../data/products';
+import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../hooks/useCart';
 import { useAuth } from '../../hooks/useAuth';
 import './HomePage.css';
 
 export const HomePage = () => {
+  const { products } = useProducts();
   const { addToCart, isInCart } = useCart();
   const { isInWishlist, toggleWishlist } = useAuth();
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('default');
   const [isPending, startTransition] = useTransition();
 
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          product.nameZh.includes(searchQuery);
-    const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredProducts = useMemo(() => {
+    const filtered = products.filter((product) => {
+      const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            (product.nameZh && product.nameZh.includes(searchQuery));
+      const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+
+    if (sortBy === 'price-asc') {
+      return [...filtered].sort((a, b) => a.price - b.price);
+    }
+    if (sortBy === 'price-desc') {
+      return [...filtered].sort((a, b) => b.price - a.price);
+    }
+    if (sortBy === 'rating-desc') {
+      return [...filtered].sort((a, b) => b.rating - a.rating);
+    }
+    return filtered;
+  }, [products, searchQuery, selectedCategory, sortBy]);
 
   const handleSearchChange = (value) => {
     startTransition(() => setSearchQuery(value));
@@ -68,6 +84,24 @@ export const HomePage = () => {
             </button>
           ))}
         </div>
+
+        <div className="catalog-toolbar">
+          <span className="catalog-count">Menampilkan {filteredProducts.length} produk</span>
+          <div className="sort-wrapper">
+            <label htmlFor="sort-select">Urutkan:</label>
+            <select
+              id="sort-select"
+              className="sort-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="default">Default</option>
+              <option value="price-asc">Harga Terendah</option>
+              <option value="price-desc">Harga Tertinggi</option>
+              <option value="rating-desc">Rating Tertinggi</option>
+            </select>
+          </div>
+        </div>
       </section>
 
       {isPending && <p className="loading-text">Memfilter produk...</p>}
@@ -94,9 +128,11 @@ export const HomePage = () => {
                        role="button" tabIndex={0} aria-label={`View ${product.name}`}
                   >
                     <span className="product-image-icon">{product.icon}</span>
-                    {product.stock <= 5 && (
+                    {product.stock <= 0 ? (
+                      <span className="stock-badge out">Stok Habis</span>
+                    ) : product.stock <= 5 ? (
                       <span className="stock-badge low">Stok Terbatas</span>
-                    )}
+                    ) : null}
                     <button
                       className={`wishlist-btn ${inWishlist ? 'active' : ''}`}
                       onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
@@ -121,8 +157,13 @@ export const HomePage = () => {
                       <button
                         className={`add-to-cart-btn ${inCart ? 'in-cart' : ''}`}
                         onClick={() => addToCart(product)}
+                        disabled={product.stock <= 0}
                       >
-                        {inCart ? '✓ Di Keranjang' : '+ Keranjang'}
+                        {product.stock <= 0
+                          ? 'Stok Habis'
+                          : inCart
+                          ? '✓ Di Keranjang'
+                          : '+ Keranjang'}
                       </button>
                     </div>
                   </div>

@@ -1,26 +1,31 @@
 import React, { useState } from 'react';
-import { products as initialProducts, categories } from '../../data/products';
+import { categories } from '../../data/products';
+import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../hooks/useCart';
+import { ConfirmationDialog } from '../../components/ConfirmationDialog/ConfirmationDialog';
 import './AdminProducts.css';
 
+const productCategories = categories.filter((c) => c !== 'All');
+
 export const AdminProducts = () => {
-  const [productList, setProductList] = useState(initialProducts);
+  const { products, addProduct, updateProduct, deleteProduct } = useProducts();
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const { addToast } = useCart();
 
   const [formData, setFormData] = useState({
     name: '',
     nameZh: '',
     price: '',
-    category: categories[0] || 'Accessories',
+    category: productCategories[0] || 'Accessories',
     stock: '',
     icon: '📦',
     description: '',
   });
 
-  const filtered = productList.filter((p) =>
+  const filtered = products.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
     p.category.toLowerCase().includes(search.toLowerCase())
   );
@@ -31,7 +36,7 @@ export const AdminProducts = () => {
       name: '',
       nameZh: '',
       price: '',
-      category: categories[0] || 'Accessories',
+      category: productCategories[0] || 'Accessories',
       stock: '',
       icon: '📦',
       description: '',
@@ -53,38 +58,24 @@ export const AdminProducts = () => {
     setModalOpen(true);
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm('Yakin ingin menghapus produk ini?')) {
-      setProductList((prev) => prev.filter((p) => p.id !== id));
-      addToast('Produk berhasil dihapus');
-    }
+  const handleDeleteClick = (product) => {
+    setDeleteTarget(product);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteProduct(deleteTarget.id);
+    addToast(`Produk "${deleteTarget.name}" berhasil dihapus`);
+    setDeleteTarget(null);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (editingProduct) {
-      setProductList((prev) =>
-        prev.map((p) =>
-          p.id === editingProduct.id
-            ? {
-                ...p,
-                ...formData,
-                price: Number(formData.price),
-                stock: Number(formData.stock),
-              }
-            : p
-        )
-      );
+      updateProduct(editingProduct.id, formData);
       addToast('Produk berhasil diperbarui');
     } else {
-      const newProduct = {
-        id: Date.now(),
-        ...formData,
-        price: Number(formData.price),
-        stock: Number(formData.stock),
-        rating: 5.0,
-      };
-      setProductList((prev) => [newProduct, ...prev]);
+      addProduct(formData);
       addToast('Produk baru berhasil ditambahkan');
     }
     setModalOpen(false);
@@ -152,7 +143,7 @@ export const AdminProducts = () => {
                     </button>
                     <button
                       className="btn-delete"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => handleDeleteClick(item)}
                       title="Hapus Produk"
                     >
                       🗑️ Hapus
@@ -210,7 +201,7 @@ export const AdminProducts = () => {
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   >
-                    {categories.map((cat) => (
+                    {productCategories.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
                     ))}
                   </select>
@@ -262,6 +253,16 @@ export const AdminProducts = () => {
           </div>
         </div>
       )}
+
+      <ConfirmationDialog
+        isOpen={Boolean(deleteTarget)}
+        title="Hapus Produk"
+        message={deleteTarget ? `Yakin ingin menghapus "${deleteTarget.name}" dari katalog?` : ''}
+        confirmText="Hapus"
+        cancelText="Batal"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 };

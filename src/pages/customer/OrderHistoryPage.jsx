@@ -1,10 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useOrders } from '../../hooks/useOrders';
+import { useWallet } from '../../hooks/useWallet';
+import { useProducts } from '../../hooks/useProducts';
+import { useCart } from '../../hooks/useCart';
+import { ConfirmationDialog } from '../../components/ConfirmationDialog/ConfirmationDialog';
 import './OrderHistoryPage.css';
 
 export const OrderHistoryPage = () => {
-  const { orders } = useOrders();
+  const { orders, updateOrderStatus } = useOrders();
+  const { refund } = useWallet();
+  const { restoreStock } = useProducts();
+  const { addToast } = useCart();
+  const [cancelTarget, setCancelTarget] = useState(null);
+
+  const handleConfirmCancel = () => {
+    if (!cancelTarget) return;
+    updateOrderStatus(cancelTarget.id, 'Cancelled');
+    refund(cancelTarget.totalPrice, `Refund pembatalan pesanan ${cancelTarget.id}`);
+    restoreStock(cancelTarget.items);
+    addToast(`Pesanan ${cancelTarget.id} dibatalkan & dana dikembalikan ke wallet`);
+    setCancelTarget(null);
+  };
 
   const getStatusBadge = (status) => {
     switch (status?.toLowerCase()) {
@@ -74,6 +91,12 @@ export const OrderHistoryPage = () => {
 
                 <div className="order-shipping-info">
                   <strong>📍 Alamat Pengiriman:</strong>
+                  {order.recipientName && (
+                    <p className="shipping-recipient">
+                      {order.recipientName}
+                      {order.phone ? ` • ${order.phone}` : ''}
+                    </p>
+                  )}
                   <p>{order.shippingAddress || 'Alamat default pelanggan'}</p>
                 </div>
               </div>
@@ -82,15 +105,40 @@ export const OrderHistoryPage = () => {
                 <div className="payment-info">
                   Metode: <span className="badge-pay">ShopCart Wallet 💰</span>
                 </div>
-                <div className="total-amount">
-                  <span>Total Pembayaran:</span>
-                  <h4>Rp {order.totalPrice.toLocaleString()}</h4>
+                <div className="order-footer-right">
+                  {order.status === 'Pending' && (
+                    <button
+                      type="button"
+                      className="btn-cancel-order"
+                      onClick={() => setCancelTarget(order)}
+                    >
+                      Batalkan Pesanan
+                    </button>
+                  )}
+                  <div className="total-amount">
+                    <span>Total Pembayaran:</span>
+                    <h4>Rp {order.totalPrice.toLocaleString()}</h4>
+                  </div>
                 </div>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <ConfirmationDialog
+        isOpen={Boolean(cancelTarget)}
+        title="Batalkan Pesanan"
+        message={
+          cancelTarget
+            ? `Yakin ingin membatalkan pesanan ${cancelTarget.id}? Saldo sebesar Rp ${cancelTarget.totalPrice.toLocaleString()} akan dikembalikan ke wallet Anda.`
+            : ''
+        }
+        confirmText="Ya, Batalkan"
+        cancelText="Kembali"
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setCancelTarget(null)}
+      />
     </div>
   );
 };

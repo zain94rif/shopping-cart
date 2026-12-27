@@ -4,6 +4,7 @@ import { useCart } from '../../hooks/useCart';
 import { useWallet } from '../../hooks/useWallet';
 import { useAuth } from '../../hooks/useAuth';
 import { useOrders } from '../../hooks/useOrders';
+import { useProducts } from '../../hooks/useProducts';
 import './CheckoutPage.css';
 
 export const CheckoutPage = () => {
@@ -11,6 +12,7 @@ export const CheckoutPage = () => {
   const { balance, deduct } = useWallet();
   const { user } = useAuth();
   const { createOrder } = useOrders();
+  const { decrementStock } = useProducts();
   const navigate = useNavigate();
 
   const [shippingAddress, setShippingAddress] = useState(user?.address || '');
@@ -48,7 +50,17 @@ export const CheckoutPage = () => {
     setTimeout(() => {
       const result = deduct(totalPrice, `Pembayaran pesanan checkout - Rp ${totalPrice.toLocaleString()}`);
       if (result.success) {
-        createOrder(cart, totalPrice, shippingAddress, 'wallet');
+        createOrder(
+          cart,
+          totalPrice,
+          {
+            recipientName: recipientName.trim(),
+            phone: phone.trim(),
+            address: shippingAddress.trim(),
+          },
+          'wallet'
+        );
+        decrementStock(cart);
         clearCart();
         addToast('Pembayaran berhasil! Pesanan Anda segera diproses.');
         navigate('/orders');

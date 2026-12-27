@@ -1,12 +1,11 @@
 import React from 'react';
 import { useOrders } from '../../hooks/useOrders';
-import { products } from '../../data/products';
-import { useWallet } from '../../hooks/useWallet';
+import { useProducts } from '../../hooks/useProducts';
 import './AdminDashboard.css';
 
 export const AdminDashboard = () => {
   const { orders, totalRevenue, orderStats } = useOrders();
-  const { balance } = useWallet();
+  const { products } = useProducts();
 
   const recentOrders = orders.slice(0, 5);
 

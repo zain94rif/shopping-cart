@@ -1,6 +1,5 @@
-import React, { createContext, useState, useCallback, useMemo, useEffect } from 'react';
-
-export const AuthContext = createContext();
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { AuthContext } from './contexts';
 
 const DEFAULT_USER = {
   name: 'Pelanggan',

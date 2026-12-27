@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { OrderContext } from '../context/OrderContext';
+import { OrderContext } from '../context/contexts';
 
 export const useOrders = () => {
   const context = useContext(OrderContext);

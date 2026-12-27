@@ -7,6 +7,7 @@ import { ShoppingCart } from '../ShoppingCart/ShoppingCart';
 import { ConfirmationDialog } from '../ConfirmationDialog/ConfirmationDialog';
 import { Notification } from '../Notification/Notification';
 import { useOrders } from '../../hooks/useOrders';
+import { useProducts } from '../../hooks/useProducts';
 import './CustomerLayout.css';
 
 export const CustomerLayout = () => {
@@ -18,6 +19,7 @@ export const CustomerLayout = () => {
   const { balance, deduct } = useWallet();
   const { user } = useAuth();
   const { createOrder } = useOrders();
+  const { decrementStock, getProductById } = useProducts();
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -57,7 +59,17 @@ export const CustomerLayout = () => {
       onConfirm: () => {
         const result = deduct(totalPrice, `Pembayaran pesanan - Rp ${totalPrice.toLocaleString()}`);
         if (result.success) {
-          createOrder(cart, totalPrice, user.address, 'wallet');
+          createOrder(
+            cart,
+            totalPrice,
+            {
+              recipientName: user.name,
+              phone: user.phone,
+              address: user.address,
+            },
+            'wallet'
+          );
+          decrementStock(cart);
           clearCart();
           setIsCartOpen(false);
           closeDialog();
@@ -150,7 +162,9 @@ export const CustomerLayout = () => {
         cart={cart}
         totalPrice={totalPrice}
         walletBalance={balance}
-        onUpdateQuantity={updateQuantity}
+        onUpdateQuantity={(productId, change) =>
+          updateQuantity(productId, change, getProductById(productId)?.stock)
+        }
         onRemoveItem={handleRemoveItemClick}
         onCheckout={handleCheckoutClick}
       />

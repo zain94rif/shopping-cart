@@ -2,10 +2,12 @@ import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
-import { products, getCategoryMeta } from '../../data/products';
+import { getCategoryMeta } from '../../data/products';
+import { useProducts } from '../../hooks/useProducts';
 import './WishlistPage.css';
 
 export const WishlistPage = () => {
+  const { products } = useProducts();
   const { wishlist, removeFromWishlist } = useAuth();
   const { addToCart, isInCart } = useCart();
   const navigate = useNavigate();
@@ -66,8 +68,13 @@ export const WishlistPage = () => {
                     <button
                       className={`btn-add-cart ${inCart ? 'in-cart' : ''}`}
                       onClick={() => addToCart(product)}
+                      disabled={product.stock <= 0}
                     >
-                      {inCart ? '✓ Di Keranjang' : '+ Keranjang'}
+                      {product.stock <= 0
+                        ? 'Stok Habis'
+                        : inCart
+                        ? '✓ Di Keranjang'
+                        : '+ Keranjang'}
                     </button>
                   </div>
                 </div>

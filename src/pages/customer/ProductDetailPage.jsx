@@ -1,6 +1,7 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { products, getCategoryMeta } from '../../data/products';
+import { getCategoryMeta } from '../../data/products';
+import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../hooks/useCart';
 import { useAuth } from '../../hooks/useAuth';
 import './ProductDetailPage.css';
@@ -8,10 +9,11 @@ import './ProductDetailPage.css';
 export const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { products, getProductById } = useProducts();
   const { addToCart, isInCart } = useCart();
   const { isInWishlist, toggleWishlist } = useAuth();
 
-  const product = products.find((p) => p.id === Number(id));
+  const product = getProductById(id);
 
   if (!product) {
     return (
@@ -68,8 +70,13 @@ export const ProductDetailPage = () => {
             <button
               className={`btn-primary detail-cart-btn ${inCart ? 'in-cart' : ''}`}
               onClick={() => addToCart(product)}
+              disabled={product.stock <= 0}
             >
-              {inCart ? '✓ Sudah di Keranjang' : '🛒 Tambah ke Keranjang'}
+              {product.stock <= 0
+                ? 'Stok Habis'
+                : inCart
+                ? '✓ Sudah di Keranjang'
+                : '🛒 Tambah ke Keranjang'}
             </button>
             <button
               className={`btn-outline detail-wish-btn ${inWishlist ? 'active' : ''}`}

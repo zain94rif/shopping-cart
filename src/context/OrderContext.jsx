@@ -1,6 +1,5 @@
-import React, { createContext, useState, useCallback, useMemo, useEffect } from 'react';
-
-export const OrderContext = createContext();
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { OrderContext } from './contexts';
 
 const loadFromStorage = (key, defaultValue) => {
   try {
@@ -20,7 +19,8 @@ export const OrderProvider = ({ children }) => {
     localStorage.setItem('sc_orders', JSON.stringify(orders));
   }, [orders]);
 
-  const createOrder = useCallback((cartItems, totalPrice, shippingAddress, paymentMethod = 'wallet') => {
+  const createOrder = useCallback((cartItems, totalPrice, shippingInfo, paymentMethod = 'wallet') => {
+    const isObject = typeof shippingInfo === 'object' && shippingInfo !== null;
     const order = {
       id: `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`,
       items: cartItems.map((item) => ({
@@ -32,7 +32,9 @@ export const OrderProvider = ({ children }) => {
         icon: item.product.icon,
       })),
       totalPrice,
-      shippingAddress,
+      recipientName: isObject ? shippingInfo.recipientName : '',
+      phone: isObject ? shippingInfo.phone : '',
+      shippingAddress: isObject ? shippingInfo.address : shippingInfo,
       paymentMethod,
       status: 'Pending',
       createdAt: new Date().toISOString(),
